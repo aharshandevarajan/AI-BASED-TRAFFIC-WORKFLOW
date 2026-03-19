@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Smart Traffic Control System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <header class="app-header">
+        <div>
+          <h1>Smart Traffic Control System</h1>
+          <p>AI-assisted hotspot monitoring, adaptive signal control, and event-aware traffic prediction</p>
+        </div>
+        <div class="header-right">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <span class="toolbar-label">City</span>
+              <select id="city-select" class="select">
+                <option value="Bangalore">Bangalore</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Coimbatore">Coimbatore</option>
+              </select>
+            </div>
+            <button id="toggle-sim" class="btn primary">
+              <i class="fa-solid fa-tower-broadcast"></i>
+              Start Live Feed
+            </button>
+          </div>
+          <div class="status-pill" id="backend-status">Checking backend...</div>
+        </div>
+      </header>
+
+      <main class="main-grid">
+        <section class="card large">
+          <div class="card-header">
+            <h2>City Traffic Summary</h2>
+            <div class="mini-kpis">
+              <div class="mini-kpi">
+                <span class="mini-label">Control Room Time</span>
+                <span class="mini-value" id="sim-time">--:--</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-label">AI Coverage</span>
+                <span class="mini-value" id="ai-coverage">--</span>
+              </div>
+              <div class="mini-kpi">
+                <span class="mini-label">Hotspots</span>
+                <span class="mini-value" id="hotspot-count">--</span>
+              </div>
+            </div>
+          </div>
+          <canvas id="trafficChart"></canvas>
+        </section>
+
+        <section class="card stats">
+          <div class="card-header tight">
+            <h2>Operations Status</h2>
+            <div class="pill" id="system-mode">--</div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="label">City Congestion</span>
+              <span class="value" id="city-congestion">-</span>
+              <span class="sub" id="city-breakdown">LOW: - • MED: - • HIGH: -</span>
+            </div>
+            <div class="stat">
+              <span class="label">Coordination</span>
+              <span class="value" id="coord-status">-</span>
+              <span class="sub" id="coord-detail">Awaiting data</span>
+            </div>
+            <div class="stat">
+              <span class="label">Event Alerts</span>
+              <span class="value" id="alerts-count">-</span>
+              <span class="sub" id="alerts-summary">No active alerts</span>
+            </div>
+            <div class="stat">
+              <span class="label">Refresh Mode</span>
+              <span class="value" id="refresh-mode">PAUSED</span>
+              <span class="sub">Auto-refresh every 3 seconds</span>
+            </div>
+          </div>
+
+          <div class="route-box">
+            <div class="route-title">
+              <i class="fa-solid fa-circle-nodes"></i>
+              Operator Notes
+            </div>
+            <div class="route-text" id="operator-notes">
+              Select a city and start the live feed to monitor hotspots, event alerts, and coordinated signal timing.
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header tight">
+            <h2>Hotspot Traffic Monitoring</h2>
+            <div class="pill subtle" id="hotspot-summary">--</div>
+          </div>
+          <div class="hotspot-grid" id="hotspot-cards"></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Hotspot</th>
+                  <th>Vehicles</th>
+                  <th>Predicted</th>
+                  <th>Signal</th>
+                  <th>Mode</th>
+                  <th>Coordination</th>
+                </tr>
+              </thead>
+              <tbody id="hotspot-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header tight">
+            <h2>Map + Event Alerts</h2>
+            <div class="pill subtle" id="events-count">0 events</div>
+          </div>
+          <div class="map-events">
+            <div class="map-panel">
+              <div class="map-caption">
+                <span><i class="fa-solid fa-map-location-dot"></i> Hotspot Congestion Map</span>
+                <span class="map-sub" id="map-badge">City: --</span>
+              </div>
+              <div id="map"></div>
+            </div>
+            <div class="events-panel">
+              <div class="events-title">
+                <i class="fa-solid fa-bolt"></i>
+                Event Intelligence (Trusted)
+              </div>
+              <div id="event-banner" class="event-banner" aria-live="polite">
+                <div class="event-banner-left">
+                  <div class="event-banner-title" id="event-banner-title">No verified events detected</div>
+                  <div class="event-banner-sub" id="event-banner-sub">
+                    Monitoring trusted sources for match / concert / festival / protest / crowd signals.
+                  </div>
+                </div>
+                <div class="event-banner-right">
+                  <div class="event-banner-pill" id="event-banner-pill">STANDBY</div>
+                </div>
+              </div>
+              <div class="event-intel">
+                <div class="event-kpis">
+                  <div class="ekpi">
+                    <div class="ekpi-label">Future (45 min)</div>
+                    <div class="ekpi-val" id="future-city-level">--</div>
+                  </div>
+                  <div class="ekpi">
+                    <div class="ekpi-label">Verified Events</div>
+                    <div class="ekpi-val" id="verified-event-count">0</div>
+                  </div>
+                </div>
+                <div class="affected-wrap">
+                  <div class="affected-title">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    Affected Hotspots
+                  </div>
+                  <div class="affected-chips" id="affected-hotspots"></div>
+                </div>
+                <div id="event-alert-cards" class="event-alert-cards"></div>
+              </div>
+              <ul class="events-list" id="events-list"></ul>
+              <div class="events-hint">
+                Includes event detection, predicted surges, coordination groups, and emergency priority actions.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>How It Works</h2>
+          <ol class="explain-list">
+            <li>
+              <strong>Demo Mode Simulation</strong>: Predefined hotspots per city generate stable, realistic traffic patterns
+              across the day (5-minute steps).
+            </li>
+            <li>
+              <strong>Multi-location Prediction</strong>: The backend predicts congestion for all hotspots simultaneously
+              using the LSTM (if available) or rule-based logic (fallback).
+            </li>
+            <li>
+              <strong>Smart Signal Coordination</strong>: Nearby hotspots with high congestion get synchronized green extensions
+              to reduce queue spillback (simulated policy).
+            </li>
+            <li>
+              <strong>Social/Event Detection</strong>: Simulated city events (matches, concerts, festivals) trigger surge factors
+              and operator alerts with countdown to start time.
+            </li>
+          </ol>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Smart Traffic Control System • Demo Mode</span>
+        <span>Flask + TensorFlow/Keras + Leaflet + Chart.js</span>
+      </footer>
+    </div>
+
+    <script src="/static/script.js"></script>
+  </body>
+  </html>
+
